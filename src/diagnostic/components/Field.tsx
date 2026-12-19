@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { DateInput } from "../../components/DatePicker";
 import { cn } from "../../lib/utils";
 import { splitMulti, toggleMulti } from "../logic";
 import type { Question, QuestionOption } from "../types";
@@ -46,6 +47,16 @@ export function Field({ question, value, error, onChange }: FieldProps) {
           multiple={isMulti}
           compact={type === "yesno"}
           labelledBy={`${id}-label`}
+        />
+      ) : type === "date" ? (
+        <DateInput
+          id={id}
+          value={value}
+          onChange={onChange}
+          placeholder={placeholder ?? "Select a date"}
+          dialogLabel={`Choose: ${label}`}
+          describedBy={info ? `${id}-info` : undefined}
+          invalid={Boolean(error)}
         />
       ) : type === "textarea" ? (
         <textarea
