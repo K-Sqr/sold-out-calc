@@ -13,6 +13,7 @@ interface LaunchDateFieldProps {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 const QUICK_PICKS = [
   { label: "1 week", days: 7 },
@@ -84,6 +85,7 @@ export function LaunchDateField({
   const selected = days > 0 ? addDays(today, days) : null;
 
   const [open, setOpen] = useState(false);
+  const [view, setView] = useState<"days" | "months">("days");
   const [viewMonth, setViewMonth] = useState(() => {
     const base = selected ?? today;
     return new Date(base.getFullYear(), base.getMonth(), 1);
@@ -96,6 +98,7 @@ export function LaunchDateField({
     const base = selected ?? addDays(today, 1);
     setViewMonth(new Date(base.getFullYear(), base.getMonth(), 1));
     setFocusDate(base);
+    setView("days");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
@@ -135,8 +138,22 @@ export function LaunchDateField({
     viewMonth.getFullYear() === today.getFullYear() &&
     viewMonth.getMonth() === today.getMonth();
 
+  const atMinYear = viewMonth.getFullYear() <= today.getFullYear();
+
+  // Never page back past the current month.
   const shiftMonth = (delta: number) =>
-    setViewMonth((m) => new Date(m.getFullYear(), m.getMonth() + delta, 1));
+    setViewMonth((m) => {
+      const next = new Date(m.getFullYear(), m.getMonth() + delta, 1);
+      const floor = new Date(today.getFullYear(), today.getMonth(), 1);
+      return next < floor ? floor : next;
+    });
+
+  const chooseMonth = (year: number, month: number) => {
+    const first = new Date(year, month, 1);
+    setViewMonth(first);
+    setFocusDate(first < minDate ? minDate : first);
+    setView("days");
+  };
 
   const pick = (d: Date) => {
     const n = daysBetween(today, d);
@@ -276,75 +293,138 @@ export function LaunchDateField({
             <div className="flex items-center justify-between mb-2">
               <button
                 type="button"
-                onClick={() => shiftMonth(-1)}
-                disabled={atMinMonth}
-                aria-label="Previous month"
+                onClick={() =>
+                  view === "days" ? shiftMonth(-1) : shiftMonth(-12)
+                }
+                disabled={view === "days" ? atMinMonth : atMinYear}
+                aria-label={view === "days" ? "Previous month" : "Previous year"}
                 className="grid h-8 w-8 place-items-center rounded-lg text-ink-600 hover:bg-cream-100 disabled:opacity-30 disabled:hover:bg-transparent"
               >
                 <Chevron dir="left" />
               </button>
-              <div className="font-serif text-[17px] text-ink-900 tracking-tightish" aria-live="polite">
-                {monthTitle.format(viewMonth)}
-              </div>
               <button
                 type="button"
-                onClick={() => shiftMonth(1)}
-                aria-label="Next month"
+                onClick={() => setView((v) => (v === "days" ? "months" : "days"))}
+                aria-label={
+                  view === "days"
+                    ? `${monthTitle.format(viewMonth)}. Choose month and year`
+                    : `${viewMonth.getFullYear()}. Back to days`
+                }
+                className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-serif text-[17px] text-ink-900 tracking-tightish hover:bg-cream-100 transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ink-900/40"
+              >
+                <span aria-live="polite">
+                  {view === "days"
+                    ? monthTitle.format(viewMonth)
+                    : viewMonth.getFullYear()}
+                </span>
+                <span
+                  className={cn(
+                    "text-ink-400 transition-transform duration-150",
+                    view === "months" && "rotate-180"
+                  )}
+                >
+                  <Chevron dir="down" />
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  view === "days" ? shiftMonth(1) : shiftMonth(12)
+                }
+                aria-label={view === "days" ? "Next month" : "Next year"}
                 className="grid h-8 w-8 place-items-center rounded-lg text-ink-600 hover:bg-cream-100"
               >
                 <Chevron dir="right" />
               </button>
             </div>
 
-            <div className="grid grid-cols-7 text-center text-[11px] uppercase tracking-[0.12em] text-ink-400 mb-1">
-              {WEEKDAYS.map((w) => (
-                <div key={w} className="py-1">
-                  {w}
-                </div>
-              ))}
-            </div>
+            {view === "months" ? (
+              <div className="grid grid-cols-3 gap-1.5 py-1">
+                {MONTHS.map((_, m) => {
+                  const year = viewMonth.getFullYear();
+                  const disabled =
+                    year < today.getFullYear() ||
+                    (year === today.getFullYear() && m < today.getMonth());
+                  const isCurrent =
+                    selected &&
+                    selected.getFullYear() === year &&
+                    selected.getMonth() === m;
+                  const isThisMonth =
+                    year === today.getFullYear() && m === today.getMonth();
+                  return (
+                    <button
+                      key={m}
+                      type="button"
+                      disabled={disabled}
+                      onClick={() => chooseMonth(year, m)}
+                      aria-label={monthTitle.format(new Date(year, m, 1))}
+                      className={cn(
+                        "h-12 rounded-xl text-[14px] font-medium transition-colors duration-100 outline-none focus-visible:ring-2 focus-visible:ring-ink-900/40",
+                        disabled && "text-ink-200 cursor-not-allowed",
+                        !disabled && !isCurrent && "text-ink-800 hover:bg-cream-100",
+                        isCurrent && "bg-ink-900 text-cream-50",
+                        isThisMonth && !isCurrent && "ring-1 ring-inset ring-accent/50"
+                      )}
+                    >
+                      {MONTHS[m]}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <>
 
-            <div
-              ref={gridRef}
-              role="grid"
-              onKeyDown={onGridKey}
-              className="grid grid-cols-7 gap-y-0.5"
-            >
-              {grid.map((d) => {
-                const inMonth = d.getMonth() === viewMonth.getMonth();
-                const disabled = d < minDate;
-                const isToday = sameDay(d, today);
-                const isSelected = selected ? sameDay(d, selected) : false;
-                const isFocus = sameDay(d, focusDate);
-                return (
-                  <button
-                    key={d.toDateString()}
-                    type="button"
-                    role="gridcell"
-                    data-date={d.toDateString()}
-                    tabIndex={isFocus ? 0 : -1}
-                    disabled={disabled}
-                    aria-selected={isSelected}
-                    aria-label={`${ariaDate.format(d)}${isToday ? ", today" : ""}`}
-                    onClick={() => pick(d)}
-                    className={cn(
-                      "relative mx-auto grid h-9 w-9 place-items-center rounded-full text-[14px] tabular-nums transition-colors duration-100 outline-none",
-                      "focus-visible:ring-2 focus-visible:ring-ink-900/40",
-                      !inMonth && "text-ink-200",
-                      inMonth && !disabled && "text-ink-800",
-                      disabled && "text-ink-200 cursor-not-allowed",
-                      !disabled && !isSelected && "hover:bg-cream-100",
-                      isSelected && "bg-ink-900 text-cream-50 font-medium"
-                    )}
-                  >
-                    {d.getDate()}
-                    {isToday && (
-                      <span className="absolute bottom-1 h-1 w-1 rounded-full bg-accent" aria-hidden />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+              <div className="grid grid-cols-7 text-center text-[11px] uppercase tracking-[0.12em] text-ink-400 mb-1">
+                {WEEKDAYS.map((w) => (
+                  <div key={w} className="py-1">
+                    {w}
+                  </div>
+                ))}
+              </div>
+
+              <div
+                ref={gridRef}
+                role="grid"
+                onKeyDown={onGridKey}
+                className="grid grid-cols-7 gap-y-0.5"
+              >
+                {grid.map((d) => {
+                  const inMonth = d.getMonth() === viewMonth.getMonth();
+                  const disabled = d < minDate;
+                  const isToday = sameDay(d, today);
+                  const isSelected = selected ? sameDay(d, selected) : false;
+                  const isFocus = sameDay(d, focusDate);
+                  return (
+                    <button
+                      key={d.toDateString()}
+                      type="button"
+                      role="gridcell"
+                      data-date={d.toDateString()}
+                      tabIndex={isFocus ? 0 : -1}
+                      disabled={disabled}
+                      aria-selected={isSelected}
+                      aria-label={`${ariaDate.format(d)}${isToday ? ", today" : ""}`}
+                      onClick={() => pick(d)}
+                      className={cn(
+                        "relative mx-auto grid h-9 w-9 place-items-center rounded-full text-[14px] tabular-nums transition-colors duration-100 outline-none",
+                        "focus-visible:ring-2 focus-visible:ring-ink-900/40",
+                        !inMonth && "text-ink-200",
+                        inMonth && !disabled && "text-ink-800",
+                        disabled && "text-ink-200 cursor-not-allowed",
+                        !disabled && !isSelected && "hover:bg-cream-100",
+                        isSelected && "bg-ink-900 text-cream-50 font-medium"
+                      )}
+                    >
+                      {d.getDate()}
+                      {isToday && (
+                        <span className="absolute bottom-1 h-1 w-1 rounded-full bg-accent" aria-hidden />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+              </>
+            )}
 
             <div className="mt-3 pt-3 border-t border-ink-100 flex items-center justify-between text-[12px] text-ink-400">
               <span>
@@ -386,10 +466,17 @@ function CalendarIcon() {
   );
 }
 
-function Chevron({ dir }: { dir: "left" | "right" }) {
+const CHEVRON_PATHS = {
+  left: "M15 18l-6-6 6-6",
+  right: "M9 6l6 6-6 6",
+  down: "M6 9l6 6 6-6",
+};
+
+function Chevron({ dir }: { dir: keyof typeof CHEVRON_PATHS }) {
+  const size = dir === "down" ? 14 : 16;
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d={dir === "left" ? "M15 18l-6-6 6-6" : "M9 6l6 6-6 6"} />
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d={CHEVRON_PATHS[dir]} />
     </svg>
   );
 }
