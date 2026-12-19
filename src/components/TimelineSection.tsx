@@ -1,5 +1,5 @@
 import type { CalculatorInputs } from "../types";
-import { NumberField } from "./NumberField";
+import { LaunchDateField } from "./LaunchDateField";
 import { Section } from "./Section";
 
 interface Props {
@@ -10,12 +10,12 @@ interface Props {
 export function TimelineSection({ inputs, update }: Props) {
   return (
     <Section step="Step 04" title="Your launch window" id="timeline">
-      <NumberField
+      <LaunchDateField
         label="How many days until launch?"
-        value={inputs.daysUntilLaunch}
+        days={inputs.daysUntilLaunch}
         onChange={(n) => update({ daysUntilLaunch: n })}
         placeholder="14"
-        helper="Used to calculate your daily warm-buyer target."
+        helper="Type a number or pick your launch day. Used to calculate your daily warm-buyer target."
       />
     </Section>
   );
