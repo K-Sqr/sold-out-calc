@@ -77,8 +77,8 @@ const HEADERS = [
   'Phone',
   'Confidence',
   'Sold-Out Gap',
-  'Required Warm Buyers',
-  'Current Warm Reach',
+  'Warm List Needed',
+  'Warm List Today',
   'Coverage %',
   'Daily Signup Target',
   'Days Until Launch',
@@ -183,6 +183,9 @@ function renderEmailHtml_(d) {
   const accent = accentByLevel[confLevel] || '#C2562A';
 
   const gap = safeNum_(r.soldOutGap);
+  // requiredWarmBuyers keeps its old key but holds the warm LIST size needed
+  // (people to reach), not buyers. Buyers needed is requiredOrders.
+  const buyers = safeNum_(r.requiredOrders);
   const required = safeNum_(r.requiredWarmBuyers);
   const reach = safeNum_(r.totalWarmReach);
   const daily = safeNum_(r.dailySignupTarget);
@@ -213,16 +216,18 @@ function renderEmailHtml_(d) {
 
     // Hero card
     '      <tr><td style="background:#0E0D0B;border-radius:24px;padding:32px;color:#FBF9F5;">',
-    '        <div style="font-size:11px;letter-spacing:0.22em;text-transform:uppercase;color:rgba(245,241,234,0.7);font-weight:600;">Your Sold-Out Gap is</div>',
-    '        <div style="font-family:Georgia,serif;font-size:64px;line-height:1;margin-top:10px;letter-spacing:-0.02em;">' + formatNumber_(gap) + '</div>',
-    '        <div style="font-size:13px;color:rgba(245,241,234,0.7);margin-top:6px;">warm buyers</div>',
+    '        <div style="font-size:11px;letter-spacing:0.22em;text-transform:uppercase;color:rgba(245,241,234,0.7);font-weight:600;">To hit ' + formatCurrency_(revenueGoal) + ', you need</div>',
+    '        <div style="font-family:Georgia,serif;font-size:64px;line-height:1;margin-top:10px;letter-spacing:-0.02em;">' + formatNumber_(buyers) + '</div>',
+    '        <div style="font-size:13px;color:rgba(245,241,234,0.7);margin-top:6px;">' + (buyers === 1 ? 'buyer' : 'buyers') + '</div>',
     '        <div style="height:1px;background:rgba(245,241,234,0.12);margin:24px 0;"></div>',
     '        <div style="font-size:15px;line-height:1.55;color:rgba(245,241,234,0.85);">',
+    '          To get them, your warm list needs <strong style="color:#FBF9F5;">' + formatNumber_(required) +
+      '</strong> people at ' + convPct + '% conversion. ',
     gapZero
-      ? '          Based on your numbers, your warm demand can support this revenue goal.'
-      : '          To hit <strong style="color:#FBF9F5;">' + formatCurrency_(revenueGoal) +
-        '</strong>, you likely need about <strong style="color:#FBF9F5;">' + formatNumber_(required) +
-        '</strong> warm buyers before launch day.',
+      ? '          Your list of <strong style="color:#FBF9F5;">' + formatNumber_(reach) + '</strong> already covers it.'
+      : '          You have <strong style="color:#FBF9F5;">' + formatNumber_(reach) +
+        '</strong> today, so you need about <strong style="color:#FBF9F5;">' + formatNumber_(gap) +
+        '</strong> more people before launch day.',
     '        </div>',
 
     // Coverage bar
@@ -241,7 +246,7 @@ function renderEmailHtml_(d) {
     '      <tr><td style="padding-top:12px;">',
     '        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">',
     '          <tr>',
-    statCellHtml_('Current Warm Reach', formatNumber_(reach), 'people'),
+    statCellHtml_('Warm List Today', formatNumber_(reach), 'people'),
     statCellHtml_('Projected Revenue', formatCurrency_(projectedRevenue), 'at ' + convPct + '%'),
     statCellHtml_('Daily Target', (days > 0 && !gapZero) ? formatNumber_(daily) : '—', (days > 0 && !gapZero) ? 'signups/day' : 'you\'re covered'),
     '          </tr>',
@@ -251,7 +256,7 @@ function renderEmailHtml_(d) {
     // Insight
     '      <tr><td style="background:#FFFFFF;border:1px solid #E8E5E0;border-radius:24px;padding:28px;margin-top:12px;">',
     '        <div style="font-size:11px;letter-spacing:0.22em;text-transform:uppercase;color:#C2562A;font-weight:600;">Insight</div>',
-    '        <div style="font-family:Georgia,serif;font-size:24px;line-height:1.3;color:#0E0D0B;margin-top:8px;letter-spacing:-0.02em;">Followers don\'t forecast demand. <em style="color:#7A3318;">Warm buyers do.</em></div>',
+    '        <div style="font-family:Georgia,serif;font-size:24px;line-height:1.3;color:#0E0D0B;margin-top:8px;letter-spacing:-0.02em;">Followers don\'t forecast demand. <em style="color:#7A3318;">Your warm list does.</em></div>',
     '        <div style="font-size:14px;line-height:1.6;color:#6B6864;margin-top:10px;">A large audience helps, but the real question is how many people you can directly reach before launch day.</div>',
     '      </td></tr>',
 
@@ -298,15 +303,16 @@ function renderEmailText_(d) {
     'My Sold-Out Gap Forecast:',
     '',
     'Revenue Goal: ' + formatCurrency_(safeNum_(i.revenueGoal)),
-    'Required Warm Buyers: ' + formatNumber_(safeNum_(r.requiredWarmBuyers)),
-    'Current Warm Reach: ' + formatNumber_(safeNum_(r.totalWarmReach)),
-    'Sold-Out Gap: ' + formatNumber_(safeNum_(r.soldOutGap)),
+    'Buyers Needed: ' + formatNumber_(safeNum_(r.requiredOrders)),
+    'Warm List Needed: ' + formatNumber_(safeNum_(r.requiredWarmBuyers)) + ' people at ' + safeNum_(i.conversionRate) + '%',
+    'Warm List Today: ' + formatNumber_(safeNum_(r.totalWarmReach)),
+    'People Still to Add: ' + formatNumber_(safeNum_(r.soldOutGap)),
     safeNum_(i.daysUntilLaunch) > 0
       ? 'Daily Signup Target: ' + formatNumber_(safeNum_(r.dailySignupTarget)) + '/day'
       : 'Daily Signup Target: —',
     'Confidence: ' + (c.label || ''),
     '',
-    'Insight: Followers don\'t forecast demand. Warm buyers do.',
+    'Insight: Followers don\'t forecast demand. Your warm list does.',
   ];
   return lines.join('\n');
 }

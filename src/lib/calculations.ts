@@ -26,6 +26,19 @@ export const CONVERSION_PRESETS: Record<
   },
 };
 
+/**
+ * Warm Engine: people on a list you message directly (email, SMS, broadcast,
+ * waitlist). Conversion is structured and plannable, roughly the preset range.
+ */
+export const WARM_CONVERSION_RANGE = { low: 2, high: 10 };
+
+/**
+ * Socials: buyers who come from posting alone. There is no reliable rate, since
+ * each post reaches a small, shifting share of followers. This is an
+ * illustrative range of followers who end up buying, used only for comparison.
+ */
+export const SOCIAL_CONVERSION_RANGE = { low: 0.1, high: 1 };
+
 export const DEFAULT_INPUTS: CalculatorInputs = {
   revenueGoal: 0,
   averageOrderValue: 0,
@@ -68,10 +81,27 @@ export function calculate(inputs: CalculatorInputs): CalculatorResults {
   const requiredOrdersRaw = isValid ? revenueGoal / aov : 0;
   const requiredOrders = Math.ceil(requiredOrdersRaw);
 
-  const requiredWarmBuyersRaw = isValid ? requiredOrdersRaw / conversionDecimal : 0;
-  const requiredWarmBuyers = Math.ceil(requiredWarmBuyersRaw);
+  // The warm list is derived from buyers: buyers needed / conversion rate.
+  // Use the rounded buyer count so the two headline numbers agree on screen.
+  const requiredWarmListRaw = isValid ? requiredOrders / conversionDecimal : 0;
+  const requiredWarmList = Math.ceil(requiredWarmListRaw);
 
-  const soldOutGap = Math.max(0, Math.ceil(requiredWarmBuyersRaw - totalWarmReach));
+  const listFor = (buyers: number, pct: number) =>
+    isValid && pct > 0 ? Math.ceil(buyers / (pct / 100)) : 0;
+  const warmListRange = {
+    low: listFor(requiredOrders, WARM_CONVERSION_RANGE.high),
+    high: listFor(requiredOrders, WARM_CONVERSION_RANGE.low),
+  };
+  const socialFollowersRange = {
+    low: listFor(requiredOrders, SOCIAL_CONVERSION_RANGE.high),
+    high: listFor(requiredOrders, SOCIAL_CONVERSION_RANGE.low),
+  };
+  const socialBuyersRange = {
+    low: Math.floor(followers * (SOCIAL_CONVERSION_RANGE.low / 100)),
+    high: Math.floor(followers * (SOCIAL_CONVERSION_RANGE.high / 100)),
+  };
+
+  const soldOutGap = Math.max(0, Math.ceil(requiredWarmListRaw - totalWarmReach));
 
   const projectedOrders = Math.floor(totalWarmReach * conversionDecimal);
   const projectedRevenue = Math.round(projectedOrders * aov);
@@ -80,7 +110,7 @@ export function calculate(inputs: CalculatorInputs): CalculatorResults {
     days > 0 ? Math.max(0, Math.ceil(soldOutGap / days)) : 0;
 
   const coverageRatio =
-    requiredWarmBuyersRaw > 0 ? totalWarmReach / requiredWarmBuyersRaw : 0;
+    requiredWarmListRaw > 0 ? totalWarmReach / requiredWarmListRaw : 0;
 
   const warmAudienceRatio = followers > 0 ? totalWarmReach / followers : 0;
 
@@ -88,7 +118,10 @@ export function calculate(inputs: CalculatorInputs): CalculatorResults {
     totalWarmReach,
     conversionRate: conversionPct,
     requiredOrders,
-    requiredWarmBuyers,
+    requiredWarmList,
+    warmListRange,
+    socialFollowersRange,
+    socialBuyersRange,
     soldOutGap,
     projectedOrders,
     projectedRevenue,
@@ -105,7 +138,7 @@ export function getConfidence(coverageRatio: number): ConfidenceBadgeData {
     return {
       level: "strong",
       label: "Strong Position",
-      message: "Your warm demand can support this goal based on your assumptions.",
+      message: "Your warm list is big enough for this goal based on your assumptions.",
     };
   }
   if (coverageRatio >= 0.7) {
@@ -119,7 +152,7 @@ export function getConfidence(coverageRatio: number): ConfidenceBadgeData {
     return {
       level: "at-risk",
       label: "At Risk",
-      message: "You may be walking into launch day without enough warm demand.",
+      message: "You may be walking into launch day without a big enough warm list.",
     };
   }
   return {

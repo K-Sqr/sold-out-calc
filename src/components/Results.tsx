@@ -11,6 +11,7 @@ import {
 import { cn, copyToClipboard } from "../lib/utils";
 import { AnimatedNumber } from "./AnimatedNumber";
 import { ConfidenceBadge, getConfidenceColors } from "./ConfidenceBadge";
+import { EngineComparison } from "./EngineComparison";
 
 interface Props {
   inputs: CalculatorInputs;
@@ -67,7 +68,7 @@ export function Results({ inputs, results, update }: Props) {
           <span className="h-px w-6 bg-ink-200" />
         </div>
         <h2 className="mt-3 font-serif text-3xl sm:text-4xl text-ink-900 tracking-tightish">
-          Your sold-out gap
+          What it takes to sell out
         </h2>
       </div>
 
@@ -83,41 +84,61 @@ export function Results({ inputs, results, update }: Props) {
         <div className="relative">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <p className="text-[11px] uppercase tracking-[0.22em] text-cream-100/70 font-medium">
-              Your Sold-Out Gap is
+              To hit {formatCurrency(inputs.revenueGoal)}, you need
             </p>
             <ConfidenceBadge data={confidence} />
           </div>
 
           <div className="mt-4 flex items-baseline gap-3 flex-wrap">
             <AnimatedNumber
-              value={results.soldOutGap}
+              value={results.requiredOrders}
               className="result-number text-[80px] sm:text-[120px] text-cream-50"
             />
             <span className="text-cream-100/70 text-base sm:text-lg">
-              warm buyers
+              {results.requiredOrders === 1 ? "buyer" : "buyers"}
             </span>
           </div>
-
-          <p className="mt-3 text-cream-100/80 text-[15px] leading-relaxed max-w-xl">
-            {gapIsZero ? (
-              <>
-                Based on your numbers, your warm demand can support this revenue
-                goal.
-              </>
-            ) : (
-              <>
-                To hit{" "}
-                <span className="text-cream-50 font-medium">
-                  {formatCurrency(inputs.revenueGoal)}
-                </span>
-                , you likely need about{" "}
-                <span className="text-cream-50 font-medium">
-                  {formatNumber(results.requiredWarmBuyers)}
-                </span>{" "}
-                warm buyers before launch day.
-              </>
-            )}
+          <p className="mt-1 text-[13px] text-cream-100/60">
+            {formatCurrency(inputs.revenueGoal)} ÷ {formatCurrency(inputs.averageOrderValue)} average order
           </p>
+
+          <div className="mt-6 pt-6 border-t border-cream-50/10">
+            <p className="text-[11px] uppercase tracking-[0.22em] text-cream-100/70 font-medium">
+              To get them, your warm list needs
+            </p>
+            <div className="mt-2 flex items-baseline gap-2 flex-wrap">
+              <span className="font-serif text-4xl sm:text-5xl text-cream-50 leading-none">
+                {formatNumber(results.requiredWarmList)}
+              </span>
+              <span className="text-cream-100/70 text-[15px]">
+                people at {results.conversionRate}% conversion
+              </span>
+            </div>
+            <p className="mt-3 text-cream-100/80 text-[15px] leading-relaxed max-w-xl">
+              {gapIsZero ? (
+                <>
+                  Your warm list of{" "}
+                  <span className="text-cream-50 font-medium">
+                    {formatNumber(results.totalWarmReach)}
+                  </span>{" "}
+                  people already covers it.
+                </>
+              ) : (
+                <>
+                  You have{" "}
+                  <span className="text-cream-50 font-medium">
+                    {formatNumber(results.totalWarmReach)}
+                  </span>{" "}
+                  on your list today, so you need about{" "}
+                  <span className="text-cream-50 font-medium">
+                    {formatNumber(results.soldOutGap)}
+                  </span>{" "}
+                  more people before launch day. These are people you can
+                  message directly, not buyers yet.
+                </>
+              )}
+            </p>
+          </div>
 
           <div className="mt-7">
             <div className="flex items-baseline justify-between text-[11px] uppercase tracking-[0.2em] text-cream-100/60 mb-2">
@@ -143,16 +164,16 @@ export function Results({ inputs, results, update }: Props) {
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
         <StatCard
-          label="Current Warm Reach"
+          label="Warm list today"
           value={formatNumber(results.totalWarmReach)}
           suffix="people"
           hint="Sum of all your direct channels."
         />
         <StatCard
-          label="Projected Revenue"
-          value={formatCurrency(results.projectedRevenue)}
-          suffix={`at ${results.conversionRate}%`}
-          hint={`${formatNumber(results.projectedOrders)} projected orders.`}
+          label="Your list brings"
+          value={formatNumber(results.projectedOrders)}
+          suffix={results.projectedOrders === 1 ? "buyer" : "buyers"}
+          hint={`${formatCurrency(results.projectedRevenue)} at ${results.conversionRate}%.`}
         />
         <StatCard
           label="Daily Signup Target"
@@ -203,6 +224,8 @@ export function Results({ inputs, results, update }: Props) {
           </div>
         </motion.div>
       )}
+
+      <EngineComparison inputs={inputs} results={results} />
 
       <div className="mt-6 p-5 sm:p-6 rounded-3xl bg-cream-100/70 border border-cream-200">
         <p className="text-[11px] uppercase tracking-[0.22em] text-ink-400 font-medium">
@@ -383,15 +406,16 @@ function buildCopyText(
     "My Sold-Out Gap Forecast:",
     "",
     `Revenue Goal: ${formatCurrency(inputs.revenueGoal)}`,
-    `Required Warm Buyers: ${formatNumber(results.requiredWarmBuyers)}`,
-    `Current Warm Reach: ${formatNumber(results.totalWarmReach)}`,
-    `Sold-Out Gap: ${formatNumber(results.soldOutGap)}`,
+    `Buyers Needed: ${formatNumber(results.requiredOrders)}`,
+    `Warm List Needed: ${formatNumber(results.requiredWarmList)} people at ${results.conversionRate}%`,
+    `Warm List Today: ${formatNumber(results.totalWarmReach)}`,
+    `People Still to Add: ${formatNumber(results.soldOutGap)}`,
     inputs.daysUntilLaunch > 0
       ? `Daily Signup Target: ${formatNumber(results.dailySignupTarget)}/day`
       : "Daily Signup Target: —",
     `Confidence: ${confidenceLabel}`,
     "",
-    "Insight: Followers don't forecast demand. Warm buyers do.",
+    "Insight: Followers don't forecast demand. Your warm list does.",
   ];
   return lines.join("\n");
 }

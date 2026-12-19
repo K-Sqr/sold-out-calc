@@ -38,8 +38,8 @@ export function Hero({ onStart }: HeroProps) {
           transition={{ duration: 0.7, delay: 0.15, ease: [0.22, 0.61, 0.36, 1] }}
           className="mt-5 mx-auto max-w-xl text-[16px] sm:text-[17px] text-ink-400 leading-relaxed"
         >
-          Enter a few quick numbers and we'll show how many warm buyers you're
-          missing before launch day — in under 60 seconds.
+          Enter a few quick numbers and we'll show how many buyers you need and
+          how big your warm list has to be — in under 60 seconds.
         </motion.p>
 
         <motion.div
