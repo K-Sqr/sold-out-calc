@@ -15,7 +15,7 @@ export function TimelineSection({ inputs, update }: Props) {
         days={inputs.daysUntilLaunch}
         onChange={(n) => update({ daysUntilLaunch: n })}
         placeholder="14"
-        helper="Type a number or pick your launch day. Used to calculate your daily warm-buyer target."
+        helper="Type a number or pick your launch day. Used to calculate your daily signup target."
       />
     </Section>
   );

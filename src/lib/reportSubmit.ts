@@ -23,7 +23,12 @@ export interface ReportPayload {
   };
   results: {
     totalWarmReach: number;
+    /** Buyers needed to hit the goal. */
     requiredOrders: number;
+    /**
+     * Warm list size needed. The key keeps its old name because the deployed
+     * Apps Script and the Sheet read it; the value is people to reach, not buyers.
+     */
     requiredWarmBuyers: number;
     soldOutGap: number;
     projectedOrders: number;
@@ -68,7 +73,7 @@ export function buildPayload(
     results: {
       totalWarmReach: results.totalWarmReach,
       requiredOrders: results.requiredOrders,
-      requiredWarmBuyers: results.requiredWarmBuyers,
+      requiredWarmBuyers: results.requiredWarmList,
       soldOutGap: results.soldOutGap,
       projectedOrders: results.projectedOrders,
       projectedRevenue: results.projectedRevenue,

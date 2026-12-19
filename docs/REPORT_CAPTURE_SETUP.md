@@ -119,8 +119,8 @@ The script appends one row per submission with these columns:
 | Phone | optional |
 | Confidence | `Strong Position` / `Close` / `At Risk` / `High Risk` |
 | Sold-Out Gap | the headline number |
-| Required Warm Buyers | from formula |
-| Current Warm Reach | sum of channels |
+| Warm List Needed | people to reach (buyers needed ÷ conversion); sent as `requiredWarmBuyers` |
+| Warm List Today | sum of channels |
 | Coverage % | `warm_reach / required_buyers` |
 | Daily Signup Target | from formula |
 | Days Until Launch | input |
